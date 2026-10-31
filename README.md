@@ -22,7 +22,7 @@
 | GitHub Repository | https://github.com/jimmerino2/sdc_hackathon_2026              |
 | Live Demo         | https://jobee-sdchack.replit.app/                             |
 | Slide Deck        | https://canva.link/9q3ivpf74bexiix                            |
-| Demo Video        | https://youtu.be/xLT6an0eAq4                                  |
+| Demo Video        | https://youtu.be/kjiKR2WKz94                                  |
 
 ---
 
