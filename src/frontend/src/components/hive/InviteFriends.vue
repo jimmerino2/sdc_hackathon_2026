@@ -7,7 +7,7 @@ import type { HiveInvitable } from '../../api/hive';
 
 /** Pick one of your friends to invite to the party. Only friends can be invited, so a new friend is added on Social. */
 defineProps<{ friends: HiveInvitable[]; busyId?: string | null; error?: string | null }>();
-const emit = defineEmits<{ close: []; invite: [profileId: string] }>();
+const emit = defineEmits<{ close: []; invite: [friendshipId: string] }>();
 
 const first = ref<HTMLButtonElement | null>(null);
 const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') emit('close'); };
@@ -29,11 +29,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
         </header>
         <p v-if="error" class="jb-next__err" role="alert">{{ error }}</p>
         <ul v-if="friends.length" class="inv__list">
-          <li v-for="(f, i) in friends" :key="f.profile_id">
-            <button :ref="(el) => { if (i === 0) first = el as HTMLButtonElement }" type="button" class="inv__row" :disabled="busyId === f.profile_id" @click="emit('invite', f.profile_id)">
+          <li v-for="(f, i) in friends" :key="f.friendship_id">
+            <button :ref="(el) => { if (i === 0) first = el as HTMLButtonElement }" type="button" class="inv__row" :disabled="busyId === f.friendship_id" @click="emit('invite', f.friendship_id)">
               <BeeAvatar :bee="f.bee" :size="42" />
               <span class="inv__name">{{ f.name }}</span>
-              <span class="inv__go">{{ busyId === f.profile_id ? 'Inviting…' : 'Invite' }}</span>
+              <span class="inv__go">{{ busyId === f.friendship_id ? 'Inviting…' : 'Invite' }}</span>
             </button>
           </li>
         </ul>

@@ -1,16 +1,10 @@
-import json
-import queue
-import threading
 from fastapi import APIRouter, File, HTTPException, UploadFile
-from fastapi.responses import StreamingResponse
 
 from app.resume import service
 from app.resume.schemas import ResumeOut
+from app.sse import event_stream
 
 router = APIRouter(prefix="/resume", tags=["resume"])
-
-KEEPALIVE_SECONDS = 10  # a quiet connection (the model may think for a while) is not closed by proxies in between
-
 
 def _read_pdf(file: UploadFile) -> dict:
     data = file.file.read(service.MAX_BYTES + 1)  # one byte over the limit is enough to reject it
@@ -54,37 +48,12 @@ def read_resume_stream(
     which carries the same fields as the POST /resume response.
     """
     pdf = _read_pdf(file)
-    events: queue.Queue = queue.Queue()
-    done = object()
 
-    def work():
+    def work(emit):
+        emit({"type": "read", "page_count": pdf["page_count"], "char_count": pdf["char_count"], "expected_seconds": service.expected_seconds()})
         try:
-            events.put(("result", service.extract_skills(pdf["text"], on_event=events.put)))
-        except Exception as e:  # extract_skills doesn't raise; this keeps the stream from hanging if it ever does
-            events.put(("failed", f"{type(e).__name__}"))
-        events.put(done)
+            emit({"type": "result", **_resume_out(file, pdf, service.extract_skills(pdf["text"], on_event=emit)).model_dump()})
+        except Exception:  # extract_skills doesn't raise; this is in case it ever does
+            emit({"type": "failed", "message": "Something went wrong reading your resume."})
 
-    def sse(event: dict) -> str:
-        return f"data: {json.dumps(event)}\n\n"
-
-    def stream():
-        yield sse({"type": "read", "page_count": pdf["page_count"], "char_count": pdf["char_count"], "expected_seconds": service.expected_seconds()})
-        threading.Thread(target=work, daemon=True).start()
-        while True:
-            try:
-                item = events.get(timeout=KEEPALIVE_SECONDS)
-            except queue.Empty:
-                yield ": keepalive\n\n"
-                continue
-            if item is done:
-                return
-            if isinstance(item, tuple):
-                kind, payload = item
-                if kind == "failed":
-                    yield sse({"type": "failed", "message": "Something went wrong reading your resume."})
-                else:
-                    yield sse({"type": "result", **_resume_out(file, pdf, payload).model_dump()})
-            else:
-                yield sse(item)
-
-    return StreamingResponse(stream(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+    return event_stream(work)

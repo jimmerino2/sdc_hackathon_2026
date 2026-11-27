@@ -15,7 +15,6 @@ export interface ExperienceEntry {
 }
 
 export interface ProfileIn {
-  email?: string | null;
   name: string;
   stage: Stage;
   /** Ids of the interests they picked (GET /interests). */
@@ -26,6 +25,7 @@ export interface ProfileIn {
 
 export interface Profile extends ProfileIn {
   profile_id: string;
+  email?: string | null;
   /** The learner's companion bee (Libbee, Tobee, Barnabee or Phoebee). */
   bee?: string;
 }
@@ -43,7 +43,7 @@ export async function createProfile(body: ProfileIn): Promise<Profile> {
 /** Thrown when the profile id no longer exists on the backend. */
 export class ProfileNotFound extends Error {}
 
-export async function updateProfile(id: string, body: Partial<Omit<ProfileIn, 'email'>>): Promise<Profile> {
+export async function updateProfile(id: string, body: Partial<ProfileIn>): Promise<Profile> {
   const res = await fetch(`${API_URL}/profile/${encodeURIComponent(id)}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },

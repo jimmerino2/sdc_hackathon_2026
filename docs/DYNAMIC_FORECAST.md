@@ -80,7 +80,7 @@ Dates update live but numbers do not, so a judge editing data would see a new da
 Findings from the code (so the plan does not assume what is not there):
 
 - There is no admin concept today.
-- The frontend identifies a user by a profile id kept in the browser, and the backend does not check it. The existing `get_current_user` dependency is not used on any route.
+- The frontend identifies a user by a profile id kept in the browser, and the backend does not check it. Other learners' profile ids are never sent to the browser, so only its owner holds one.
 - Email login verifies a one-time code with Supabase, but the backend discards the session it gets back and returns only the profile.
 
 So an admin check in the frontend alone would be cosmetic, and the refresh and edit endpoints would be open to anyone.

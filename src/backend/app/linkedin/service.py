@@ -45,6 +45,8 @@ class Draft:
     created: float
 
 
+# shortcut: drafts live in this process only, so the deployment must run one instance (Replit Autoscale: max 1);
+# move them to a Supabase table before allowing more, or LinkedIn's callback can reach a copy that never saw the draft.
 _drafts: dict[str, Draft] = {}
 _lock = threading.Lock()
 

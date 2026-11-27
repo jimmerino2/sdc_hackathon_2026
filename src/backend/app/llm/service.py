@@ -5,19 +5,6 @@ from openai import OpenAI
 from app.config import get_settings
 
 
-def chat(prompt: str) -> str:
-    settings = get_settings()
-    client = OpenAI(
-        base_url=settings.openrouter_base_url,
-        api_key=settings.openrouter_api_key,
-    )
-    res = client.chat.completions.create(
-        model=settings.openrouter_model,
-        messages=[{"role": "user", "content": prompt}],
-    )
-    return res.choices[0].message.content
-
-
 def complete(prompt: str, *, system: str | None = None, model: str | None = None, max_tokens: int = 1000, thinking: bool = True) -> str:
     """One chat call with an optional system message and model override; temperature 0, 60 s timeout.
 

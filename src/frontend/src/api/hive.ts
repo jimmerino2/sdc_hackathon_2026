@@ -1,7 +1,8 @@
 import { API_URL } from './config';
 
 export interface HiveMember {
-  profile_id: string;
+  /** Matches events to bees in the party. Not a profile id. */
+  tag: string;
   name: string;
   bee: string;
   /** Stingers they have spent this round. */
@@ -34,14 +35,13 @@ export interface HiveInvite {
 /** An invite the learner's party sent that hasn't been answered. */
 export interface HiveOutgoing {
   invite_id: string;
-  profile_id: string;
   name: string;
   bee: string;
 }
 
 /** A friend who can be invited. */
 export interface HiveInvitable {
-  profile_id: string;
+  friendship_id: string;
   name: string;
   bee: string;
 }
@@ -50,7 +50,7 @@ export interface HiveEvent {
   event_id: string;
   kind: 'sting' | 'twist' | 'defeat' | 'join' | 'leave';
   /** Who did it, to match the event to a bee in the party. */
-  profile_id: string;
+  tag: string;
   name: string;
   is_me: boolean;
   challenge_title: string | null;
@@ -116,7 +116,7 @@ export const fetchHive = (profileId: string) => call<Hive>(`?profile_id=${encode
 /** Spend a stinger on Robbee: -20% HP and 500 pollen. */
 export const sting = (profileId: string) => call<StingResult>('/sting', post({ profile_id: profileId }));
 
-export const inviteFriend = (profileId: string, toProfileId: string) => call<Hive>('/invites', post({ profile_id: profileId, to_profile_id: toProfileId }));
+export const inviteFriend = (profileId: string, friendshipId: string) => call<Hive>('/invites', post({ profile_id: profileId, friendship_id: friendshipId }));
 
 /** Join the inviting party, replacing the learner's current fight. */
 export const acceptInvite = (profileId: string, inviteId: string) => call<Hive>(`/invites/${encodeURIComponent(inviteId)}/accept`, post({ profile_id: profileId }));

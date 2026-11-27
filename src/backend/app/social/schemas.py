@@ -6,7 +6,6 @@ from pydantic import BaseModel, Field
 class Player(BaseModel):
     """Someone on the leaderboard."""
 
-    profile_id: str
     name: str
     bee: str = Field(description="Their companion bee, which is their picture")
     pollen: int
@@ -15,7 +14,7 @@ class Player(BaseModel):
 
 
 class Friend(BaseModel):
-    profile_id: str
+    profile_id: str = Field(exclude=True)  # the server needs it; it is the key to their account, so it is never sent
     name: str
     bee: str
     email_hint: str = Field(description="Their email with the domain hidden, e.g. 'jun@...'")

@@ -2,7 +2,6 @@ import { API_URL } from './config';
 
 /** Someone on the leaderboard. Their picture is their companion bee. */
 export interface Player {
-  profile_id: string;
   name: string;
   bee: string;
   pollen: number;
@@ -12,7 +11,6 @@ export interface Player {
 }
 
 export interface Friend {
-  profile_id: string;
   name: string;
   bee: string;
   /** Their email with the domain hidden, e.g. "jun@...". */

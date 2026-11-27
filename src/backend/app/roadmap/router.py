@@ -1,19 +1,14 @@
-import json
-import queue
-import threading
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
-from fastapi.responses import StreamingResponse
 from supabase import Client
 
 from app.deps import get_supabase_admin
 from app.roadmap import service
 from app.roadmap.schemas import LearnedSkill, Roadmap, RoadmapCreate, RoadmapSummary, SkillSelection, SkillSelectionIn
+from app.sse import event_stream
 
 router = APIRouter(prefix="/roadmap", tags=["roadmap"])
-
-KEEPALIVE_SECONDS = 10
 
 
 @router.get("/summary", response_model=list[RoadmapSummary])
@@ -83,31 +78,15 @@ def create_roadmap_stream(body: RoadmapCreate, db: Client = Depends(get_supabase
     which is the slow part for tech roles) and finally `result` (the same roadmap with its challenges; same fields as
     the POST /roadmap response) or `failed` (status, message; the codes POST /roadmap would have answered with).
     """
-    events: queue.Queue = queue.Queue()
-    done = object()
-
-    def work():
+    def work(emit):
         try:
-            events.put({"type": "result", **service.create_roadmap(db, str(body.profile_id), body.onet_code, body.replace, body.priority_skills, on_event=events.put, skills=body.skills).model_dump(mode="json")})
+            emit({"type": "result", **service.create_roadmap(db, str(body.profile_id), body.onet_code, body.replace, body.priority_skills, on_event=emit, skills=body.skills).model_dump(mode="json")})
         except HTTPException as e:
-            events.put({"type": "failed", "status": e.status_code, "message": str(e.detail)})
-        except Exception as e:  # keeps the stream from hanging
-            events.put({"type": "failed", "status": 500, "message": type(e).__name__})
-        events.put(done)
+            emit({"type": "failed", "status": e.status_code, "message": str(e.detail)})
+        except Exception as e:
+            emit({"type": "failed", "status": 500, "message": type(e).__name__})
 
-    def stream():
-        threading.Thread(target=work, daemon=True).start()
-        while True:
-            try:
-                item = events.get(timeout=KEEPALIVE_SECONDS)
-            except queue.Empty:
-                yield ": keepalive\n\n"
-                continue
-            if item is done:
-                return
-            yield f"data: {json.dumps(item)}\n\n"
-
-    return StreamingResponse(stream(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+    return event_stream(work)
 
 
 @router.post("/complete/{roadmap_detail_id}", response_model=Roadmap)

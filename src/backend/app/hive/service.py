@@ -1,6 +1,8 @@
 """Protect the Hive (tables hive_*, stinger_award.spent_at; migration 0022): a lobby fights Robbee, each stinger spent
 takes 20% of his HP and pays 500 pollen, a kill pays 1,000 to each member who stung that round, and friends can
 invite each other into a party of up to 4. The multi-step changes run in SQL functions, so they are atomic."""
+import hashlib
+
 from fastapi import HTTPException
 from supabase import Client
 
@@ -32,6 +34,11 @@ def _rpc(db: Client, fn: str, args: dict):
                 raise HTTPException(status_code=status, detail=message) from e
         print(f"hive: {fn} failed ({type(e).__name__}: {getattr(e, 'message', e)})")
         raise HTTPException(status_code=502, detail="The hive didn’t answer. Try again in a moment.") from e
+
+
+def _tag(profile_id: str) -> str:
+    """A stable public stand-in for a profile_id: the profile_id is the only key the API checks, so it never goes to others."""
+    return hashlib.sha256(profile_id.encode()).hexdigest()[:16]
 
 
 def _people(db: Client, ids: list[str]) -> dict[str, dict]:
@@ -73,17 +80,17 @@ def get_hive(db: Client, profile_id: str) -> Hive:
     return Hive(
         fight=Fight(fight_id=fight["fight_id"], hp=fight["hp"], kills=fight["kills"], stings_dealt=(100 - fight["hp"]) // DAMAGE,
                     stings_to_kill=STINGS_TO_KILL, max_party=MAX_PARTY),
-        members=[Member(profile_id=m["profile_id"], name=people[m["profile_id"]]["name"], bee=people[m["profile_id"]]["bee"],
+        members=[Member(tag=_tag(m["profile_id"]), name=people[m["profile_id"]]["name"], bee=people[m["profile_id"]]["bee"],
                         stings=m["stings"], is_me=m["profile_id"] == profile_id) for m in member_rows if m["profile_id"] in people],
         stingers_available=available,
         pollen=me["total_pollen"],
         invites=[Invite(invite_id=i["invite_id"], from_name=people[i["from_id"]]["name"], from_bee=people[i["from_id"]]["bee"],
                         party_size=sizes.get(i["fight_id"], 0), hp=hp_of.get(i["fight_id"], 100))
                  for i in incoming if i["from_id"] in people and sizes.get(i["fight_id"], 0) > 0],
-        outgoing=[Outgoing(invite_id=i["invite_id"], profile_id=i["to_id"], name=people[i["to_id"]]["name"], bee=people[i["to_id"]]["bee"])
+        outgoing=[Outgoing(invite_id=i["invite_id"], name=people[i["to_id"]]["name"], bee=people[i["to_id"]]["bee"])
                   for i in sent if i["to_id"] in people],
-        invitable=[Invitable(profile_id=f.profile_id, name=f.name, bee=f.bee) for f in friends if f.profile_id not in in_party and f.profile_id not in invited],
-        events=[Event(event_id=e["event_id"], kind=e["kind"], profile_id=e["profile_id"], name=(people.get(e["profile_id"]) or {}).get("name", "Someone"),
+        invitable=[Invitable(friendship_id=f.friendship_id, name=f.name, bee=f.bee) for f in friends if f.profile_id not in in_party and f.profile_id not in invited],
+        events=[Event(event_id=e["event_id"], kind=e["kind"], tag=_tag(e["profile_id"]), name=(people.get(e["profile_id"]) or {}).get("name", "Someone"),
                       is_me=e["profile_id"] == profile_id, challenge_title=(e.get("roadmap_challenge") or {}).get("title"),
                       pollen=e["pollen"], created_at=e["created_at"]) for e in events],
         reward=Reward(reward_id=reward[0]["reward_id"], pollen=reward[0]["pollen"], round=reward[0]["round"],
@@ -97,14 +104,15 @@ def sting(db: Client, profile_id: str) -> StingResult:
     return StingResult(hive=get_hive(db, profile_id), defeated=out["defeated"], pollen=out["pollen"], kill_pollen=out["kill_pollen"])
 
 
-def invite(db: Client, profile_id: str, to_id: str) -> Hive:
-    """Invite a friend to the party. 422 if they aren't a friend, 409 if the party is full or they are already in it or
-    already invited."""
+def invite(db: Client, profile_id: str, friendship_id: str) -> Hive:
+    """Invite the friend on the other side of this friendship to the party. 422 if it isn't one of the learner's
+    friendships, 409 if the party is full or they are already in it or already invited."""
     fight_id = _rpc(db, "hive_ensure", {"p_profile": profile_id})
     members = {m["profile_id"] for m in db.table("hive_member").select("profile_id").eq("fight_id", fight_id).execute().data}
     if len(members) >= MAX_PARTY:
         raise HTTPException(status_code=409, detail="Your party is full.")
-    if to_id not in {f.profile_id for f in social.get_social(db, profile_id).friends}:
+    to_id = next((f.profile_id for f in social.get_social(db, profile_id).friends if f.friendship_id == friendship_id), None)
+    if to_id is None:
         raise HTTPException(status_code=422, detail="You can only invite friends.")
     if to_id in members:
         raise HTTPException(status_code=409, detail="They’re already in your party.")

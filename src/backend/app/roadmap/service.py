@@ -519,13 +519,10 @@ def create_roadmap(db: Client, profile_id: str, onet_code: str, replace: bool, p
     if priority or chosen:
         roadmap["priority_skills"] = priority or chosen
 
-    # No transaction support in the client: if a write fails, remove the partial roadmap.
-    mine(db.table("roadmap").delete()).execute()  # details go with it (on delete cascade)
+    # One SQL function (migration 0031), so a failed write keeps the old roadmap and its progress.
     try:
-        db.table("roadmap").insert(roadmap).execute()
-        db.table("roadmap_detail").insert(details).execute()
+        db.rpc("roadmap_replace", {"p_roadmap": roadmap, "p_details": details}).execute()
     except Exception as e:
-        mine(db.table("roadmap").delete()).execute()
         raise HTTPException(status_code=502, detail=f"could not store roadmap: {e}")
     built = get_roadmap(db, profile_id, onet_code)
     emit({"type": "roadmap", "roadmap": built.model_dump(mode="json")})

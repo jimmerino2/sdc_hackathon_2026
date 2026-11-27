@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 
 
 class Member(BaseModel):
-    profile_id: str
+    tag: str = Field(description="A public id that matches events to bees in the party; not the profile_id")
     name: str
     bee: str = Field(description="Their companion bee")
     stings: int = Field(description="Stingers they have spent this round")
@@ -38,13 +38,12 @@ class Outgoing(BaseModel):
     """An invite out from the learner's own party, not answered yet."""
 
     invite_id: str
-    profile_id: str
     name: str
     bee: str
 
 
 class Invitable(BaseModel):
-    profile_id: str
+    friendship_id: str = Field(description="Send it to POST /hive/invites to invite this friend")
     name: str
     bee: str
 
@@ -52,7 +51,7 @@ class Invitable(BaseModel):
 class Event(BaseModel):
     event_id: str
     kind: Literal["sting", "twist", "defeat", "join", "leave"]
-    profile_id: str
+    tag: str = Field(description="A public id that matches events to bees in the party; not the profile_id")
     name: str
     is_me: bool
     challenge_title: str | None = None
@@ -98,4 +97,4 @@ class ProfileRef(BaseModel):
 
 
 class InviteIn(ProfileRef):
-    to_profile_id: UUID = Field(description="A friend to invite to the party")
+    friendship_id: UUID = Field(description="The friendship with the friend to invite (from Hive.invitable)")

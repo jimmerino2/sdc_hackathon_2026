@@ -144,6 +144,7 @@ async function copy() {
             >Open LinkedIn</a
           >
         </div>
+        <p class="jb-sharedlg__consent">The card is Jobee’s own record of what you completed. It isn’t an accredited qualification, and we don’t describe it as one.</p>
       </div>
     </dialog>
   </Teleport>

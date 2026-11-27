@@ -17,9 +17,8 @@ class ExperienceEntry(BaseModel):
 
 
 class ProfileIn(BaseModel):
-    """Everything the caller sets. The id is generated."""
+    """Everything the caller sets. The id is generated. The email is added later through /profile/sync, which checks it."""
 
-    email: str | None = Field(None, min_length=3, description="Optional email address; if given, one profile per email")
     name: str = Field(min_length=1, description="Full name")
     stage: Literal["under", "fresh", "working"] = Field(
         description="under = undergraduate, fresh = fresh graduate, working = working (beginner)"
@@ -43,6 +42,7 @@ class ProfileUpdate(BaseModel):
 
 Bee = Literal["Libbee", "Phoebee", "Tobee", "Barnabee"]
 class ProfileOut(ProfileIn):
+    email: str | None = Field(None, description="Set once the learner has confirmed it through /profile/sync")
     bee: Bee = Field("Libbee", description="The learner's companion bee")
     total_pollen: int = Field(0, description="Pollen earned from stingers and boss kills; ranks the leaderboard")
     profile_id: UUID

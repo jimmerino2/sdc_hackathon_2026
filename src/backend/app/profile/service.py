@@ -54,8 +54,6 @@ def create_profile(db: Client, profile: ProfileIn) -> ProfileOut:
     try:
         data = db.table("profiles").insert(profile.model_dump(mode="json", exclude={"interests"})).execute().data
     except Exception as e:
-        if getattr(e, "code", None) == "23505":
-            raise ProfileError(409, "A profile with this email already exists.") from e
         raise ProfileError(502, f"The profile could not be saved: {getattr(e, 'message', type(e).__name__)}") from e
     if profile.interests:
         try:

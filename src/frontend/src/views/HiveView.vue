@@ -101,7 +101,7 @@ function poll(h: Hive) {
   const fresh = h.events.filter((e) => !seen.has(e.event_id));
   fresh.forEach((e) => seen.add(e.event_id));
   if (h.reward && !rewardOpen.value) return void playDefeat(h);
-  fresh.filter((e) => e.kind === 'sting' && !e.is_me).reverse().forEach((e, i) => setTimeout(() => strikeBee(e.profile_id), i * 650));
+  fresh.filter((e) => e.kind === 'sting' && !e.is_me).reverse().forEach((e, i) => setTimeout(() => strikeBee(e.tag), i * 650));
   if (h.fight.hp < before) flashHit();
   shownHp.value = h.fight.hp;
 }
@@ -143,8 +143,8 @@ function floatAt(el: HTMLElement | null | undefined, text: string, kind: Floater
 }
 
 /** A bee dives at Robbee. */
-function strikeBee(profile: string) {
-  const bee = bees.get(profile);
+function strikeBee(tag: string) {
+  const bee = bees.get(tag);
   const from = bee?.el?.getBoundingClientRect();
   const to = robbeeEl.value?.getBoundingClientRect();
   if (!bee || !from || !to || quick()) return flashHit();
@@ -168,10 +168,10 @@ async function doSting() {
     const res = await sting(id);
     res.hive.events.forEach((e) => seen.add(e.event_id));
     hive.value = res.hive;
-    if (me.value) strikeBee(me.value.profile_id);
+    if (me.value) strikeBee(me.value.tag);
     await wait(quick() ? 0 : 340);
     floatAt(robbeeEl.value, '−20%', 'dmg', 90, -10);
-    floatAt(me.value ? bees.get(me.value.profile_id)?.el : null, `+${nf.format(res.pollen)} pollen`, 'pollen', -40, -70);
+    floatAt(me.value ? bees.get(me.value.tag)?.el : null, `+${nf.format(res.pollen)} pollen`, 'pollen', -40, -70);
     if (res.defeated) await playDefeat(res.hive);
     else shownHp.value = res.hive.fight.hp;
   } catch (e) {
@@ -229,12 +229,12 @@ async function party_(work: (id: string) => Promise<Hive>, fresh = false): Promi
   }
 }
 
-async function invite(profile: string) {
-  inviteBusy.value = profile;
+async function invite(friendshipId: string) {
+  inviteBusy.value = friendshipId;
   inviteError.value = null;
   const id = profileId();
   try {
-    if (id) hive.value = await inviteFriend(id, profile);
+    if (id) hive.value = await inviteFriend(id, friendshipId);
     if (!hive.value?.invitable.length || (hive.value?.members.length ?? 0) + (hive.value?.outgoing.length ?? 0) >= max.value) picking.value = false;
   } catch (e) {
     inviteError.value = e instanceof HiveError ? e.message : 'The invite didn’t go through. Try again in a moment.';
@@ -335,7 +335,7 @@ const eventTag = (e: HiveEvent) => (e.kind === 'twist' ? 'Boss twist' : e.kind =
 
         <template v-for="(s, i) in seats" :key="i">
           <div class="seat" :class="`seat--${i}`">
-            <PartyBee v-if="s.kind === 'bee'" :ref="(el) => setBee(s.m.profile_id, el)" :bee="s.m.bee" :name="s.m.name" :stings="s.m.stings" :me="s.m.is_me" :delay="i * 0.8" />
+            <PartyBee v-if="s.kind === 'bee'" :ref="(el) => setBee(s.m.tag, el)" :bee="s.m.bee" :name="s.m.name" :stings="s.m.stings" :me="s.m.is_me" :delay="i * 0.8" />
             <div v-else-if="s.kind === 'wait'" class="slot slot--wait">
               <span class="slot__ring"><BeeAvatar :bee="s.o.bee" :size="64" /></span>
               <span class="slot__label">{{ s.o.name }} · invited</span>

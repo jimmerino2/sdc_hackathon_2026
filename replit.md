@@ -28,7 +28,7 @@ locations. No manually created virtual environment is needed.
 The API starts without external credentials. Add credentials using Replit
 Secrets, not source files:
 
-- `OPENROUTER_API_KEY`: required for `POST /llm/chat`. Despite its name, the
+- `OPENROUTER_API_KEY`: required for every LLM call. Despite its name, the
   existing implementation sends requests to `https://llm.grafilab.ai/v1`, not
   OpenRouter. Use a credential valid for that service. AI resume extraction,
   job-fit scoring, and roadmap generation also depend on an AI service.

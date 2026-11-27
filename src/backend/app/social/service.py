@@ -8,18 +8,8 @@ from supabase import Client
 
 from app.social.schemas import Friend, Incoming, Player, Sent, Social
 
-POLLEN_PER_STINGER = 500  # what a stinger is worth; the leaderboard ranks pollen
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 PERSON = "profile_id,name,email,bee,total_pollen"
-
-
-def add_pollen(db: Client, profile_id: str, amount: int) -> None:
-    """Add pollen to a profile atomically. Best effort: a failure is logged, since the award it follows (a stinger)
-    has already been saved."""
-    try:
-        db.rpc("add_pollen", {"p_profile_id": profile_id, "p_amount": amount}).execute()
-    except Exception as e:
-        print(f"Pollen not added for {profile_id} ({type(e).__name__}: {getattr(e, 'message', e)})")
 
 
 def _hint(email: str) -> str:
@@ -72,7 +62,7 @@ def get_social(db: Client, profile_id: str) -> Social:
             people.append(p)
 
     ranked = sorted({p["profile_id"]: p for p in people}.values(), key=lambda p: (-p["total_pollen"], p["name"].lower()))
-    board = [Player(profile_id=p["profile_id"], name=p["name"], bee=p["bee"], pollen=p["total_pollen"], rank=i, is_me=p["profile_id"] == profile_id)
+    board = [Player(name=p["name"], bee=p["bee"], pollen=p["total_pollen"], rank=i, is_me=p["profile_id"] == profile_id)
              for i, p in enumerate(ranked, start=1)]
     return Social(
         pollen=me["total_pollen"],

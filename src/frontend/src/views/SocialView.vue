@@ -108,7 +108,7 @@ onMounted(load);
     <div v-else class="soc__grid">
       <div class="soc__main">
         <section class="podium" aria-label="Top three">
-          <div v-for="p in podium" :key="p.profile_id" class="podium__slot" :data-rank="p.rank">
+          <div v-for="p in podium" :key="p.rank" class="podium__slot" :data-rank="p.rank">
             <Icon v-if="p.rank === 1" class="podium__crown" name="crown" :size="28" />
             <span class="podium__fly" :style="{ animationDelay: `${p.rank * -0.9}s` }">
               <Mascot :size="p.rank === 1 ? 72 : 58" :bee="p.bee as BeeName" mood="happy" wings :look="false" />
@@ -120,7 +120,7 @@ onMounted(load);
         </section>
 
         <ol class="rows" aria-label="Leaderboard">
-          <li v-for="p in board" :key="p.profile_id" class="row" :class="{ me: p.is_me }">
+          <li v-for="p in board" :key="p.rank" class="row" :class="{ me: p.is_me }">
             <span class="row__rank">{{ p.rank }}</span>
             <BeeAvatar :bee="p.bee" :size="40" :me="p.is_me" />
             <span class="row__name">{{ p.is_me ? 'You' : p.name }}</span>

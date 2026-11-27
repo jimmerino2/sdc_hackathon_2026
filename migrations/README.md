@@ -30,6 +30,7 @@ How the reference data gets into Supabase. Column meanings are in `data/document
 | `0009_profiles_bee.sql` | Adds `profiles.bee`, the learner's companion (Libbee by default; Phoebee, Tobee or Barnabee), checked against that list |
 | `0023_roadmap_priority_skills.sql` | Adds `roadmap.priority_skills`: skills a learner brought forward from the What-If simulator. Those roadmaps are not copied as the plan for other learners |
 | `0026_onet_sdg_targets.sql` | Adds `onet_roles_sdg` and `onet_skills_sdg`: each role's and skill's main SDG, other relevant SDGs and SDG targets (jsonb `{code, sdg, text}`, e.g. 8.2), from `data/processed/onet_roles_sdg.csv` and `onet_skills_sdg.csv`. Public read. Fill with `load_supabase.py --tables onet_roles_sdg onet_skills_sdg`; shown on the role page (`GET /sdg/roles/{onet_code}`), which reads the CSVs until the tables are filled |
+| `0031_roadmap_replace.sql` | Adds `roadmap_replace()`: swaps a profile's roadmap for a role (delete the old one, insert the new one and its nodes) in one transaction, so a failed rebuild keeps the old roadmap and its progress. Needs 0023 |
 | `../pipeline/load_supabase.py` | Loads `data/processed/*.csv` into those tables |
 
 Tables: `onet_roles`, `onet_role_skills`, `ai_exposure`, `ai_exposure_detail`, `crosswalk`, `onet_to_my_group`, `my_vacancies`.

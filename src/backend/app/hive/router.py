@@ -28,7 +28,7 @@ def sting(body: ProfileRef, db: Client = Depends(get_supabase_admin)):
 def send_invite(body: InviteIn, db: Client = Depends(get_supabase_admin)):
     """Invite a friend to the party. 422 if they aren't a friend, 409 if the party (4 at most) is full, they are in it
     or they are already invited."""
-    return service.invite(db, str(body.profile_id), str(body.to_profile_id))
+    return service.invite(db, str(body.profile_id), str(body.friendship_id))
 
 
 @router.post("/invites/{invite_id}/accept", response_model=Hive)
